@@ -5,12 +5,14 @@ Bu klasör, GitHub'daki **mera-rehberi-veri** deposunun içeriğidir (herkese a�
 - Her sabah 06:30'da GitHub Actions, E.U. Copernicus Marine Service'ten dalga, su sıcaklığı ve akıntı tahminini alır.
 - Sonuç ve sayfalar GitHub Pages'te yayınlanır: https://decaala-source.github.io/mera-rehberi-veri/
   - `deniz.json`, `akinti/<il>.json`: uygulamanın okuduğu deniz verisi
+  - `kiyi/<enlem>_<boylam>.json`: kıyı tipi (kumsal, çakıllık, kayalık, mendirek), OpenStreetMap'ten, ayda bir
   - `gizlilik.html`, `kvkk.html`, `kosullar.html`, `destek.html`: App Store'un istediği sayfalar
 
 ## Dosyalar
 | Dosya | Ne işe yarar |
 |---|---|
 | `fetch_copernicus.py` | Copernicus'tan veriyi alıp JSON'a çeviren betik |
+| `fetch_kiyi.py` | OpenStreetMap'ten kıyı tipini alıp `kiyi/` klasörüne yazan betik (ayda bir, `kiyi.yml`) |
 | `test_core.py` | Betiğin hesaplarını dener (her çalışmada önce bu çalışır) |
 | `points.json` | Hangi noktaların verisi alınacak (uygulamadan üretilir: `npm run sea-points`) |
 | `site/` | Gizlilik, KVKK, koşullar, destek sayfaları (uygulama klasöründe `python scripts/build-site.py`) |

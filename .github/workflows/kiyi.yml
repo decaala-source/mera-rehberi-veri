@@ -1,0 +1,42 @@
+# Ayda bir OpenStreetMap'ten kıyı tipini (kumsal, çakıllık, kayalık, mendirek) alır, kiyi/ klasörüne yazıp depoya kaydeder,
+# sonra "Deniz verisi" işini çalıştırıp siteyi yeniler. Alınamazsa depodaki eski veri kalır.
+name: Kıyı tipi
+
+on:
+  schedule:
+    - cron: '0 2 3 * *'    # her ayın 3'ü, 05:00 (Türkiye saati)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: kiyi
+  cancel-in-progress: false
+
+jobs:
+  kiyi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python test_core.py
+      - name: Kıyı verisini al
+        run: python fetch_kiyi.py
+      - name: Depoya kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add kiyi
+          if git diff --cached --quiet; then echo "Değişiklik yok"; exit 0; fi
+          git commit -m "Kıyı tipi: $(date +%Y-%m-%d)"
+          git push
+      - name: Siteyi yenile
+        run: gh workflow run deniz.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
