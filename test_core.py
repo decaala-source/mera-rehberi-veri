@@ -2,6 +2,7 @@
 import numpy as np
 
 from fetch_copernicus import align_hourly, local_start, nearest_sea, rounded, speed_dir
+from fetch_kiyi import build, classify, simplify
 
 
 def test_nearest_sea():
@@ -37,6 +38,34 @@ def test_rounded_and_start():
     assert rounded(np.array([np.nan, np.nan]), 1) is None
     assert rounded(np.array([359.6]), 0) == [360]
     assert local_start(np.datetime64('2026-11-16T22', 'h')) == '2026-11-17T01:00'
+
+
+def test_kiyi_classify():
+    assert classify({'natural': 'beach', 'surface': 'sand'}) == 'kum'
+    assert classify({'natural': 'beach', 'surface': 'pebblestone'}) == 'cakil'
+    assert classify({'natural': 'beach'}) == 'plaj'
+    assert classify({'natural': 'cliff'}) == 'kaya'
+    assert classify({'natural': 'bare_rock'}) == 'kaya'
+    assert classify({'man_made': 'breakwater'}) == 'mendirek'
+    assert classify({'natural': 'coastline'}) is None
+
+
+def test_kiyi_build():
+    line = [{'lat': 41.2 + i * 0.0001, 'lon': 29.1} for i in range(20)]  # düz çizgi: iki uca iner
+    els = [
+        {'type': 'way', 'id': 1, 'tags': {'natural': 'cliff'}, 'geometry': line},
+        {'type': 'way', 'id': 1, 'tags': {'natural': 'cliff'}, 'geometry': line},  # iki kutudan gelen aynı öğe
+        {'type': 'node', 'id': 2, 'tags': {'natural': 'rock'}, 'lat': 40.95, 'lon': 28.99},
+        {'type': 'relation', 'id': 3, 'tags': {'natural': 'beach', 'surface': 'sand'},
+         'members': [{'role': 'outer', 'geometry': [{'lat': 41.5, 'lon': 29.5}, {'lat': 41.51, 'lon': 29.52}]}]},
+        {'type': 'way', 'id': 4, 'tags': {'natural': 'coastline'}, 'geometry': line},
+    ]
+    tiles, counts = build(els)
+    assert counts == {'kaya': 2, 'kum': 1}
+    assert tiles['41_29'][0] == {'k': 'kaya', 'g': [[41.2, 29.1], [41.2019, 29.1]]}
+    assert tiles['40_28'] == [{'k': 'kaya', 'p': [40.95, 28.99]}]
+    assert len(tiles['41_29']) == 2
+    assert simplify([[0, 0], [0.5, 0.001], [1, 0]], 0.0005) == [[0, 0], [0.5, 0.001], [1, 0]]
 
 
 if __name__ == '__main__':
