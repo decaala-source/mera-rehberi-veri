@@ -7,7 +7,7 @@ Ayda bir GitHub Actions'ta çalışır (kiyi.yml), sonucu depoya yazar:
 Kare dosyası: {"f": [{"k": "kaya", "g": [[enlem, boylam], ...]}, {"k": "kaya", "p": [enlem, boylam]}, ...]}
   k: kum | cakil | kaya | plaj (yüzeyi yazılmamış plaj) | mendirek
 Yalnızca kıyı çizgisine yakın olanlar alınır (iç kesimdeki kaya ve uçurumlar değil).
-Bir bölge hiç alınamazsa hiçbir dosya yazılmaz, depodaki eski veri kalır.
+Alınamayan karenin eski dosyası kalır; karelerin %30'undan fazlası alınamazsa hiçbir dosya yazılmaz.
 """
 import json
 import math
@@ -22,13 +22,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'kiyi')
 
 ENDPOINTS = [
-    'https://overpass-api.de/api/interpreter',
     'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
     'https://overpass.private.coffee/api/interpreter',
+    'https://overpass-api.de/api/interpreter',  # GitHub makinelerine çoğu zaman 502 veriyor, en sona
 ]
 USER_AGENT = 'mera-rehberi-veri (https://github.com/decaala-source/mera-rehberi-veri)'
 
-# Türkiye kıyısını örten kutular (güney, batı, kuzey, doğu). Üst üste binebilir, kimlikle tekilleşir.
+# Türkiye kıyısını örten kutular (güney, batı, kuzey, doğu). Sorgu bunları örten 1x1 derecelik karelerle yapılır
+# (büyük kutu sunucuda zaman aşımına uğruyor); kare adı çıktı dosyasıyla aynı.
 BOXES = [
     (40.9, 27.9, 42.2, 32.0),   # Karadeniz batı
     (40.9, 32.0, 42.2, 36.5),   # Karadeniz orta
@@ -71,7 +72,7 @@ def query(box):
     s, w, n, e = box
     b = f'({s},{w},{n},{e})'
     return (
-        f'[out:json][timeout:300];way["natural"="coastline"]{b}->.c;('
+        f'[out:json][timeout:170];way["natural"="coastline"]{b}->.c;('
         f'nwr["natural"~"^(beach|shingle)$"](around.c:150);'
         f'way["natural"="cliff"](around.c:150);'
         f'nwr["natural"~"^(bare_rock|rock|stone|reef)$"](around.c:80);'
@@ -80,14 +81,14 @@ def query(box):
     )
 
 
-def fetch(box, tries=3):
+def fetch(box, tries=2):
     body = urllib.parse.urlencode({'data': query(box)}).encode()
     last = None
     for attempt in range(tries):
         for ep in ENDPOINTS:
             try:
                 req = urllib.request.Request(ep, data=body, headers={'User-Agent': USER_AGENT})
-                with urllib.request.urlopen(req, timeout=360) as r:
+                with urllib.request.urlopen(req, timeout=200) as r:
                     data = json.load(r)
                 if data.get('remark', '').lower().startswith('runtime error'):
                     raise RuntimeError(data['remark'][:200])
@@ -95,7 +96,7 @@ def fetch(box, tries=3):
             except Exception as ex:  # noqa: BLE001
                 last = f'{ep}: {ex}'
                 print(f'  deneme {attempt + 1} başarısız: {last}', flush=True)
-                time.sleep(20)
+                time.sleep(10)
     raise RuntimeError(f'{box} alınamadı ({last})')
 
 
@@ -166,30 +167,55 @@ def build(elements):
     return tiles, counts
 
 
+def cells():
+    """Kutuları örten 1x1 derecelik kareler: {'41_29': (41, 29, 42, 30), ...}"""
+    out = {}
+    for s, w, n, e in BOXES:
+        for la in range(math.floor(s), math.ceil(n)):
+            for lo in range(math.floor(w), math.ceil(e)):
+                out[f'{la}_{lo}'] = (la, lo, la + 1, lo + 1)
+    return out
+
+
 def main():
-    elements = []
-    for box in BOXES:
-        print(f'{box} alınıyor', flush=True)
-        els = fetch(box)
+    todo = cells()
+    elements, failed = [], []
+    for name, box in sorted(todo.items()):
+        print(f'{name} alınıyor', flush=True)
+        try:
+            els = fetch(box)
+        except RuntimeError as ex:
+            print(f'  ATLANDI: {ex}', flush=True)
+            failed.append(name)
+            continue
         print(f'  {len(els)} öğe', flush=True)
         elements += els
-        time.sleep(10)
+        time.sleep(5)
+    if len(failed) > len(todo) * 0.3:
+        sys.exit(f'{len(failed)}/{len(todo)} kare alınamadı ({failed}); eski veri korunuyor.')
     tiles, counts = build(elements)
     if sum(counts.values()) < 500:
         sys.exit(f'Çok az kıyı öğesi ({counts}); eski veri korunuyor.')
-    if os.path.isdir(OUT):
-        for f in os.listdir(OUT):
-            if f.endswith('.json'):
-                os.remove(os.path.join(OUT, f))
     os.makedirs(OUT, exist_ok=True)
+    kept = []
+    for f in os.listdir(OUT):
+        t = f[:-5]
+        if f.endswith('.json') and t != 'index':
+            if t in failed:
+                kept.append(t)  # bu kare alınamadı: eski dosya kalsın
+            else:
+                os.remove(os.path.join(OUT, f))
     for t, feats in tiles.items():
+        if t in kept:
+            continue
         with open(os.path.join(OUT, f'{t}.json'), 'w', encoding='utf-8') as f:
             json.dump({'f': feats}, f, ensure_ascii=False, separators=(',', ':'))
-    index = {'tarih': date.today().isoformat(), 'kareler': sorted(tiles), 'sayi': counts,
+    names = sorted(set(tiles) | set(kept))
+    index = {'tarih': date.today().isoformat(), 'kareler': names, 'sayi': counts, 'alinamayan': failed,
              'kaynak': '© OpenStreetMap katkıcıları (ODbL)'}
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump(index, f, ensure_ascii=False, indent=1)
-    print(f'{len(tiles)} kare yazıldı, sayılar: {counts}')
+    print(f'{len(names)} kare yazıldı, sayılar: {counts}, alınamayan: {failed}')
 
 
 if __name__ == '__main__':
