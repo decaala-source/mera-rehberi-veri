@@ -2,7 +2,10 @@
 import numpy as np
 
 from fetch_copernicus import align_hourly, local_start, nearest_sea, rounded, speed_dir
-from fetch_kiyi import build, classify, simplify
+import os
+import shutil
+
+from fetch_kiyi import build, classify, process, read_osm, simplify
 
 
 def test_nearest_sea():
@@ -66,6 +69,20 @@ def test_kiyi_build():
     assert tiles['40_28'] == [{'k': 'kaya', 'p': [40.95, 28.99]}]
     assert len(tiles['41_29']) == 2
     assert simplify([[0, 0], [0.5, 0.001], [1, 0]], 0.0005) == [[0, 0], [0.5, 0.001], [1, 0]]
+
+
+def test_kiyi_osmium():
+    """Örnek OSM dosyası: kıyıya yakın uçurum, kumsal, kaya ve mendirek alınır; içerideki uçurum ve kaya alınmaz."""
+    if not shutil.which('osmium'):
+        print('  (osmium yok, atlandı)')
+        return
+    feats = read_osm(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tests', 'ornek.osm'))
+    tiles, counts = process(feats)
+    assert counts == {'kaya': 2, 'kum': 1, 'mendirek': 1}, counts
+    assert list(tiles) == ['41_29']
+    kinds = sorted(f['k'] for f in tiles['41_29'])
+    assert kinds == ['kaya', 'kaya', 'kum', 'mendirek']
+    assert any(f.get('p') == [41.2001, 29.108] for f in tiles['41_29'])
 
 
 if __name__ == '__main__':
