@@ -1,4 +1,4 @@
-"""Türkiye deniz kıyısının tipi: kumsal, çakıllık, kayalık, mendirek. Kaynak OpenStreetMap (ODbL), Overpass API.
+"""Türkiye deniz kıyısının tipi: kumsal, çakıllık, kayalık, mendirek. Kaynak OpenStreetMap (ODbL).
 
 Ayda bir GitHub Actions'ta çalışır (kiyi.yml), sonucu depoya yazar:
   kiyi/<enlem>_<boylam>.json   1x1 derecelik kare (adı karenin güney-batı köşesi, ör. 41_29.json)
@@ -6,40 +6,30 @@ Ayda bir GitHub Actions'ta çalışır (kiyi.yml), sonucu depoya yazar:
 
 Kare dosyası: {"f": [{"k": "kaya", "g": [[enlem, boylam], ...]}, {"k": "kaya", "p": [enlem, boylam]}, ...]}
   k: kum | cakil | kaya | plaj (yüzeyi yazılmamış plaj) | mendirek
-Yalnızca kıyı çizgisine yakın olanlar alınır (iç kesimdeki kaya ve uçurumlar değil).
-Bir bölge hiç alınamazsa hiçbir dosya yazılmaz, depodaki eski veri kalır.
+Yalnızca deniz kıyı çizgisine yakın olanlar alınır (iç kesimdeki kaya ve uçurumlar, göl kıyısı değil).
+
+Yöntem: Geofabrik'in Türkiye OSM dosyası indirilir (günlük güncel), osmium ile gereken etiketler süzülür,
+kıyıya yakınlık Python'da hesaplanır. (Overpass sunucuları bu büyüklükte sorguda zaman aşımına uğruyordu.)
+Bir şey ters giderse hiçbir dosya yazılmaz, depodaki eski veri kalır.
+Elde bir OSM dosyası varsa: python fetch_kiyi.py dosya.osm.pbf
 """
 import json
 import math
 import os
+import subprocess
 import sys
-import time
-import urllib.parse
 import urllib.request
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, 'kiyi')
-
-ENDPOINTS = [
-    'https://overpass-api.de/api/interpreter',
-    'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
-    'https://overpass.private.coffee/api/interpreter',
-]
+WORK = os.path.join(HERE, 'kiyi-is')
+PBF_URL = 'https://download.geofabrik.de/europe/turkey-latest.osm.pbf'
 USER_AGENT = 'mera-rehberi-veri (https://github.com/decaala-source/mera-rehberi-veri)'
 
-# Türkiye kıyısını örten kutular (güney, batı, kuzey, doğu). Üst üste binebilir, kimlikle tekilleşir.
-BOXES = [
-    (40.9, 27.9, 42.2, 32.0),   # Karadeniz batı
-    (40.9, 32.0, 42.2, 36.5),   # Karadeniz orta
-    (40.7, 36.5, 41.8, 41.7),   # Karadeniz doğu
-    (40.0, 26.0, 41.3, 30.0),   # Marmara, Çanakkale
-    (38.6, 25.6, 40.4, 27.4),   # Kuzey Ege
-    (37.0, 26.2, 38.8, 28.0),   # Orta Ege
-    (36.0, 27.2, 37.4, 30.0),   # Güney Ege, Muğla
-    (35.8, 30.0, 37.0, 33.5),   # Antalya, Mersin batı
-    (35.8, 33.5, 37.2, 36.5),   # Mersin, Adana, Hatay
-]
+FILTERS = ['nwr/natural=beach,shingle,cliff,bare_rock,rock,stone,reef', 'w/man_made=breakwater,groyne', 'w/natural=coastline']
+# Kıyı çizgisine en çok bu kadar metre (kaya noktaları daha sıkı)
+NEAR_M = {'line': 150, 'point': 80}
 
 SAND = {'sand', 'fine_sand', 'dirt', 'ground', 'earth', 'mud'}
 GRAVEL = {'gravel', 'fine_gravel', 'pebblestone', 'pebbles', 'shingle', 'stones', 'stone', 'cobblestone'}
@@ -67,38 +57,6 @@ def classify(tags):
     return None
 
 
-def query(box):
-    s, w, n, e = box
-    b = f'({s},{w},{n},{e})'
-    return (
-        f'[out:json][timeout:300];way["natural"="coastline"]{b}->.c;('
-        f'nwr["natural"~"^(beach|shingle)$"](around.c:150);'
-        f'way["natural"="cliff"](around.c:150);'
-        f'nwr["natural"~"^(bare_rock|rock|stone|reef)$"](around.c:80);'
-        f'way["man_made"~"^(breakwater|groyne)$"](around.c:100);'
-        f');out tags geom qt;'
-    )
-
-
-def fetch(box, tries=3):
-    body = urllib.parse.urlencode({'data': query(box)}).encode()
-    last = None
-    for attempt in range(tries):
-        for ep in ENDPOINTS:
-            try:
-                req = urllib.request.Request(ep, data=body, headers={'User-Agent': USER_AGENT})
-                with urllib.request.urlopen(req, timeout=360) as r:
-                    data = json.load(r)
-                if data.get('remark', '').lower().startswith('runtime error'):
-                    raise RuntimeError(data['remark'][:200])
-                return data.get('elements', [])
-            except Exception as ex:  # noqa: BLE001
-                last = f'{ep}: {ex}'
-                print(f'  deneme {attempt + 1} başarısız: {last}', flush=True)
-                time.sleep(20)
-    raise RuntimeError(f'{box} alınamadı ({last})')
-
-
 def simplify(pts, tol=0.00008):
     """Douglas-Peucker (derece cinsinden, ~8 m)."""
     if len(pts) < 3:
@@ -121,6 +79,70 @@ def simplify(pts, tol=0.00008):
             keep[idx] = True
             stack += [(a, idx), (idx, b)]
     return [p for p, k in zip(pts, keep) if k]
+
+
+class Coast:
+    """Kıyı çizgisi noktaları için kaba ızgara; bir nokta kıyıya X metreden yakın mı."""
+    CELL = 0.01  # derece (~1 km)
+
+    def __init__(self, lines):
+        self.grid = {}
+        for ln in lines:
+            for (la1, lo1), (la2, lo2) in zip(ln, ln[1:]):
+                # Uzun parçaları ~40 m'de bir noktayla doldur
+                n = max(1, int(math.hypot((la2 - la1) * 111000, (lo2 - lo1) * 85000) / 40))
+                for i in range(n + 1):
+                    la, lo = la1 + (la2 - la1) * i / n, lo1 + (lo2 - lo1) * i / n
+                    self.grid.setdefault((int(la // self.CELL), int(lo // self.CELL)), []).append((la, lo))
+
+    def near(self, la, lo, m):
+        kx = 111320 * math.cos(math.radians(la))
+        ci, cj = int(la // self.CELL), int(lo // self.CELL)
+        for i in (ci - 1, ci, ci + 1):
+            for j in (cj - 1, cj, cj + 1):
+                for pla, plo in self.grid.get((i, j), ()):
+                    if math.hypot((pla - la) * 110540, (plo - lo) * kx) <= m:
+                        return True
+        return False
+
+
+def rings(geom):
+    """GeoJSON geometrisinden [[enlem, boylam], ...] çizgileri (çokgende dış halka)."""
+    t, c = geom['type'], geom['coordinates']
+
+    def flip(seq):
+        return [[y, x] for x, y in seq]
+    if t == 'LineString':
+        return [flip(c)]
+    if t == 'Polygon':
+        return [flip(c[0])]
+    if t == 'MultiPolygon':
+        return [flip(p[0]) for p in c]
+    if t == 'MultiLineString':
+        return [flip(x) for x in c]
+    return []
+
+
+def to_elements(features, coast):
+    """GeoJSON özelliklerini, kıyıya yakınsa, build() biçimine çevirir."""
+    out = []
+    for f in features:
+        props, geom = f.get('properties') or {}, f.get('geometry')
+        if not geom or props.get('natural') == 'coastline':
+            continue
+        oid = f"{props.get('@type', '?')}{props.get('@id', len(out))}"
+        tags = {k: v for k, v in props.items() if not k.startswith('@')}
+        if geom['type'] == 'Point':
+            lo, la = geom['coordinates']
+            if coast.near(la, lo, NEAR_M['point']):
+                out.append({'type': 'node', 'id': oid, 'lat': la, 'lon': lo, 'tags': tags})
+            continue
+        lines = rings(geom)
+        sample = [p for ln in lines for p in ln[:: max(1, len(ln) // 30)] + ln[-1:]]
+        if any(coast.near(la, lo, NEAR_M['line']) for la, lo in sample):
+            out.append({'type': 'relation', 'id': oid, 'tags': tags,
+                        'members': [{'role': 'outer', 'geometry': [{'lat': a, 'lon': b} for a, b in ln]} for ln in lines]})
+    return out
 
 
 def lines_of(el):
@@ -166,22 +188,33 @@ def build(elements):
     return tiles, counts
 
 
-def main():
-    elements = []
-    for box in BOXES:
-        print(f'{box} alınıyor', flush=True)
-        els = fetch(box)
-        print(f'  {len(els)} öğe', flush=True)
-        elements += els
-        time.sleep(10)
-    tiles, counts = build(elements)
-    if sum(counts.values()) < 500:
-        sys.exit(f'Çok az kıyı öğesi ({counts}); eski veri korunuyor.')
-    if os.path.isdir(OUT):
-        for f in os.listdir(OUT):
-            if f.endswith('.json'):
-                os.remove(os.path.join(OUT, f))
+def read_osm(src):
+    """OSM dosyasını (pbf ya da xml) osmium ile süzüp GeoJSON özellikleri olarak okur."""
+    os.makedirs(WORK, exist_ok=True)
+    filt, seq = os.path.join(WORK, 'kiyi.osm.pbf'), os.path.join(WORK, 'kiyi.geojsonseq')
+    subprocess.run(['osmium', 'tags-filter', src, *FILTERS, '-o', filt, '--overwrite'], check=True)
+    subprocess.run(['osmium', 'export', filt, '-f', 'geojsonseq', '-a', 'type,id', '-o', seq, '--overwrite'], check=True)
+    feats = []
+    with open(seq, encoding='utf-8') as f:
+        for line in f:
+            line = line.strip().lstrip('\x1e')
+            if line:
+                feats.append(json.loads(line))
+    return feats
+
+
+def process(features):
+    """Süzülmüş özelliklerden kareler ve sayılar."""
+    coast = Coast([ln for f in features if (f.get('properties') or {}).get('natural') == 'coastline' and f.get('geometry')
+                   for ln in rings(f['geometry'])])
+    return build(to_elements(features, coast))
+
+
+def write(tiles, counts):
     os.makedirs(OUT, exist_ok=True)
+    for f in os.listdir(OUT):
+        if f.endswith('.json'):
+            os.remove(os.path.join(OUT, f))
     for t, feats in tiles.items():
         with open(os.path.join(OUT, f'{t}.json'), 'w', encoding='utf-8') as f:
             json.dump({'f': feats}, f, ensure_ascii=False, separators=(',', ':'))
@@ -189,6 +222,25 @@ def main():
              'kaynak': '© OpenStreetMap katkıcıları (ODbL)'}
     with open(os.path.join(OUT, 'index.json'), 'w', encoding='utf-8') as f:
         json.dump(index, f, ensure_ascii=False, indent=1)
+
+
+def main():
+    src = sys.argv[1] if len(sys.argv) > 1 else None
+    if not src:
+        os.makedirs(WORK, exist_ok=True)
+        src = os.path.join(WORK, 'turkey.osm.pbf')
+        print(f'{PBF_URL} indiriliyor', flush=True)
+        req = urllib.request.Request(PBF_URL, headers={'User-Agent': USER_AGENT})
+        with urllib.request.urlopen(req, timeout=600) as r, open(src, 'wb') as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+        print(f'  {os.path.getsize(src) // (1 << 20)} MB', flush=True)
+    feats = read_osm(src)
+    print(f'{len(feats)} süzülmüş öğe', flush=True)
+    tiles, counts = process(feats)
+    if sum(counts.values()) < 500:
+        sys.exit(f'Çok az kıyı öğesi ({counts}); eski veri korunuyor.')
+    write(tiles, counts)
     print(f'{len(tiles)} kare yazıldı, sayılar: {counts}')
 
 

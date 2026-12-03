@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<osm version="0.6" generator="el">
+  <node id="1" version="1" lat="41.2000" lon="29.1000"/>
+  <node id="2" version="1" lat="41.2000" lon="29.1100"/>
+  <node id="3" version="1" lat="41.2010" lon="29.1020"/>
+  <node id="4" version="1" lat="41.2012" lon="29.1050"/>
+  <node id="5" version="1" lat="41.2500" lon="29.0000"/>
+  <node id="6" version="1" lat="41.2510" lon="29.0010"/>
+  <node id="7" version="1" lat="41.2003" lon="29.1030"/>
+  <node id="8" version="1" lat="41.2004" lon="29.1060"/>
+  <node id="9" version="1" lat="41.2008" lon="29.1060"/>
+  <node id="10" version="1" lat="41.2008" lon="29.1070"/>
+  <node id="11" version="1" lat="41.2004" lon="29.1070"/>
+  <node id="12" version="1" lat="41.2001" lon="29.1080"><tag k="natural" v="rock"/></node>
+  <node id="13" version="1" lat="41.3000" lon="29.3000"><tag k="natural" v="rock"/></node>
+  <way id="100" version="1"><nd ref="1"/><nd ref="2"/><tag k="natural" v="coastline"/></way>
+  <way id="101" version="1"><nd ref="3"/><nd ref="4"/><tag k="natural" v="cliff"/></way>
+  <way id="102" version="1"><nd ref="5"/><nd ref="6"/><tag k="natural" v="cliff"/></way>
+  <way id="103" version="1"><nd ref="8"/><nd ref="9"/><nd ref="10"/><nd ref="11"/><nd ref="8"/><tag k="natural" v="beach"/><tag k="surface" v="sand"/></way>
+  <way id="104" version="1"><nd ref="7"/><nd ref="3"/><tag k="man_made" v="breakwater"/></way>
+</osm>
