@@ -1,0 +1,19 @@
+{
+ "tarih": "2026-12-03",
+ "karo": 547,
+ "zoom": [
+  6,
+  11
+ ],
+ "katmanlar": {
+  "mediseh_posidonia": [
+   0.5,
+   0.7
+  ],
+  "mediseh_cora": [
+   0.85,
+   0.93
+  ]
+ },
+ "kaynak": "EMODnet Seabed Habitats, MEDISEH (CC BY 4.0)"
+}
