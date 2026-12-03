@@ -49,10 +49,15 @@ def fetch_grid(cov):
     with tifffile.TiffFile(io.BytesIO(data)) as tif:
         page = tif.pages[0]
         arr = page.asarray().astype('float32')
-        scale = page.tags['ModelPixelScaleTag'].value
-        tie = page.tags['ModelTiepointTag'].value
+        tags = page.tags
+        if 'ModelTransformationTag' in tags:  # GeoServer bunu yazıyor
+            m = tags['ModelTransformationTag'].value
+            gx, sx, gy, sy = m[3], m[0], m[7], -m[5]
+        else:
+            scale, tie = tags['ModelPixelScaleTag'].value, tags['ModelTiepointTag'].value
+            gx, sx, gy, sy = tie[3], scale[0], tie[4], scale[1]
     arr[(arr < 0) | (arr > 1.5) | ~np.isfinite(arr)] = np.nan
-    return arr, tie[3], tie[4], scale[0], scale[1]
+    return arr, gx, gy, sx, sy
 
 
 def tile_bounds(z, x, y):
