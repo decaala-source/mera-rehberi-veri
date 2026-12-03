@@ -33,7 +33,7 @@ ZOOMS = range(6, 12)
 # (katman, eşik, renk RGBA) — eşiğin üstü boyanır, ikinci eşik daha koyu
 LAYERS = [
     ('mediseh_posidonia', [(0.5, (76, 175, 80, 140)), (0.7, (27, 122, 58, 200))]),   # deniz çayırı
-    ('mediseh_cora', [(0.6, (181, 101, 58, 130)), (0.75, (122, 62, 29, 190))]),      # kayalık resif
+    ('mediseh_cora', [(0.85, (181, 101, 58, 130)), (0.93, (122, 62, 29, 190))]),     # kayalık resif (model kıyı boyunca geniş; yalnızca yüksek olasılık)
 ]
 
 

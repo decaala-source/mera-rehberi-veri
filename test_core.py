@@ -96,7 +96,7 @@ def test_dip_paint():
     bx, by = 3050000.0, 4440000.0  # ~27,4 D 37,0 K (Bodrum)
     c, r = int((bx - gx) / sx), int((gy - by) / sx)
     pos[r - 10:r + 10, c - 10:c + 10] = 0.8
-    cora[r - 3:r + 3, c - 3:c + 3] = 0.65
+    cora[r - 3:r + 3, c - 3:c + 3] = 0.88
     grids = [(pos, gx, gy, sx, sx), (cora, gx, gy, sx, sx)]
     z = 11
     n = 2 ** z
@@ -106,7 +106,7 @@ def test_dip_paint():
     img = paint(grids, tile_bounds(z, x, y))
     assert img is not None
     assert (img[..., 1] == 122).any()  # koyu yeşil (>= 0,7)
-    assert (img[..., 0] == 181).any()  # açık kahve (>= 0,6)
+    assert (img[..., 0] == 181).any()  # açık kahve (>= 0,85)
     assert paint(grids, tile_bounds(z, x + 6, y)) is None
 
 
