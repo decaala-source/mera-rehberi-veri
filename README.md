@@ -6,6 +6,7 @@ Bu klasör, GitHub'daki **mera-rehberi-veri** deposunun içeriğidir (herkese a�
 - Sonuç ve sayfalar GitHub Pages'te yayınlanır: https://decaala-source.github.io/mera-rehberi-veri/
   - `deniz.json`, `akinti/<il>.json`: uygulamanın okuduğu deniz verisi
   - `kiyi/<enlem>_<boylam>.json`: kıyı tipi (kumsal, çakıllık, kayalık, mendirek), OpenStreetMap'ten, ayda bir
+  - `dip/{z}/{x}/{y}.png`: deniz çayırı (yosunluk) ve kayalık resif olasılığı, Ege ve Akdeniz
   - `gizlilik.html`, `kvkk.html`, `kosullar.html`, `destek.html`: App Store'un istediği sayfalar
 
 ## Dosyalar
@@ -13,6 +14,7 @@ Bu klasör, GitHub'daki **mera-rehberi-veri** deposunun içeriğidir (herkese a�
 |---|---|
 | `fetch_copernicus.py` | Copernicus'tan veriyi alıp JSON'a çeviren betik |
 | `fetch_kiyi.py` | OpenStreetMap Türkiye dosyasından (Geofabrik) kıyı tipini alıp `kiyi/` klasörüne yazan betik (ayda bir, `kiyi.yml`) |
+| `fetch_dip.py` | EMODnet MEDISEH modellerinden deniz çayırı ve kayalık resif karolarını (`dip/`) çizen betik (ayda bir, `kiyi.yml`) |
 | `test_core.py` | Betiğin hesaplarını dener (her çalışmada önce bu çalışır) |
 | `points.json` | Hangi noktaların verisi alınacak (uygulamadan üretilir: `npm run sea-points`) |
 | `site/` | Gizlilik, KVKK, koşullar, destek sayfaları (uygulama klasöründe `python scripts/build-site.py`) |

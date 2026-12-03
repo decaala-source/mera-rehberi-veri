@@ -6,6 +6,7 @@ import os
 import shutil
 
 from fetch_kiyi import build, classify, process, read_osm, simplify
+from fetch_dip import paint, tile_bounds, tiles_for_box
 
 
 def test_nearest_sea():
@@ -83,6 +84,30 @@ def test_kiyi_osmium():
     kinds = sorted(f['k'] for f in tiles['41_29'])
     assert kinds == ['kaya', 'kaya', 'kum', 'mendirek']
     assert any(f.get('p') == [41.2001, 29.108] for f in tiles['41_29'])
+
+
+def test_dip_paint():
+    """Yapay ızgara: Bodrum çevresinde çayır olasılığı 0,8; karo orada boyanır, açık denizde boş kalır."""
+    sx = 500.0
+    gx, gy = 2838625.0, 5100000.0
+    w, h = int((4063132 - gx) / sx), int((gy - 4259332) / sx)
+    pos = np.full((h, w), np.nan, 'float32')
+    cora = np.full((h, w), np.nan, 'float32')
+    bx, by = 3050000.0, 4440000.0  # ~27,4 D 37,0 K (Bodrum)
+    c, r = int((bx - gx) / sx), int((gy - by) / sx)
+    pos[r - 10:r + 10, c - 10:c + 10] = 0.8
+    cora[r - 3:r + 3, c - 3:c + 3] = 0.65
+    grids = [(pos, gx, gy, sx, sx), (cora, gx, gy, sx, sx)]
+    z = 11
+    n = 2 ** z
+    size = 2 * 20037508.342789244 / n
+    x, y = int((bx + 20037508.342789244) // size), int((20037508.342789244 - by) // size)
+    assert (x, y) in tiles_for_box(z)
+    img = paint(grids, tile_bounds(z, x, y))
+    assert img is not None
+    assert (img[..., 1] == 122).any()  # koyu yeşil (>= 0,7)
+    assert (img[..., 0] == 181).any()  # açık kahve (>= 0,6)
+    assert paint(grids, tile_bounds(z, x + 6, y)) is None
 
 
 if __name__ == '__main__':
