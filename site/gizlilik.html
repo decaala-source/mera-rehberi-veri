@@ -25,12 +25,13 @@ nav { margin: 0 0 16px; font-size: .95rem; }
 <nav><a href="index.html">Mera Rehberi</a> · <a href="destek.html">Destek</a></nav>
 <article>
 <h1>Mera Rehberi Gizlilik Politikası</h1>
-<p class="muted">Son güncelleme: 16 Kasım 2026</p>
+<p class="muted">Son güncelleme: 4 Aralık 2026</p>
 <p>Bu metin, Mera Rehberi uygulamasının hangi bilgileri kullandığını ve bunların nerede durduğunu anlatır. Uygulamayı Mustafa Furkan Yıldırım ("biz") yayınlar. İletişim: f.mustafayildirim@hotmail.com.</p>
 <h2>Kısaca</h2>
 <ul>
-<li>Hesap açman gerekmez. Adını, e-postanı ya da telefon numaranı istemeyiz.</li>
-<li>Konumun ve çektiğin fotoğraflar telefonunda kalır; bize ya da başkasına gönderilmez.</li>
+<li>Uygulamayı kullanmak için hesap açman gerekmez. Adını, e-postanı ya da telefon numaranı istemeyiz.</li>
+<li>Topluluk bölümüne katılmazsan konumun ve çektiğin fotoğraflar telefonunda kalır; bize ya da başkasına gönderilmez.</li>
+<li>Topluluk bölümüne katılırsan takma adın ve orada paylaştıkların (mesaj, fotoğraf, av kaydı, kaydettiğin meralar) sunucumuzda saklanır. Ayrıntısı aşağıda "Topluluk" başlığında.</li>
 <li>Reklam yok. Kullanım istatistiği ya da takip aracı yok.</li>
 </ul>
 <h2>Telefonunda saklanan bilgiler</h2>
@@ -46,7 +47,19 @@ nav { margin: 0 0 16px; font-size: .95rem; }
 <h2>Kamera ve fotoğraflar</h2>
 <p>"Balığını tanı" bölümünde çektiğin ya da seçtiğin fotoğraf yalnızca ekranda gösterilir. Fotoğraf hiçbir yere yüklenmez; tanıma, senin cevapladığın sorularla telefonda yapılır.</p>
 <h2>Bildirimler</h2>
-<p>Sabah bildirimleri telefonunda kurulan yerel bildirimlerdir. Bildirim için bir sunucu ya da bildirim kimliği kullanılmaz.</p>
+<p>Sabah bildirimleri telefonunda kurulan yerel bildirimlerdir; bunlar için sunucu kullanılmaz. Topluluk bölümüne katılır ve bildirime izin verirsen, gruptaki biri balık tuttuğunda haber verebilmek için telefonunun bildirim kimliği (push token) sunucumuzda saklanır ve bildirim Expo ile Apple'ın bildirim servisi üzerinden gönderilir.</p>
+<h2>Topluluk</h2>
+<p>Topluluk bölümü isteğe bağlıdır. Katıldığında:</p>
+<ul>
+<li><strong>Hesap:</strong> E-posta ya da telefon istenmez; telefonuna özel anonim bir hesap açılır. İstersen hesabını "Apple ile giriş" ile Apple Kimliğine bağlarsın; bu durumda Apple bize yalnızca sana özel, değişmeyen bir kimlik numarası verir (adın ve e-postan istenmez).</li>
+<li><strong>Saklanan bilgiler:</strong> takma adın, profil fotoğrafın ve hakkında yazın, seçtiğin il, katıldığın ve kurduğun gruplar, gruplara yazdığın mesajlar ve paylaştığın fotoğraflar, av günlüğün (balık, boy, mera adı, not, fotoğraf, tarih), "Meralarım"a kaydettiğin yerlerin adı ve konumu, engellediğin kişiler, yaptığın şikâyetler, bildirim kimliğin ve Plus aboneliğinin bitiş tarihi.</li>
+<li><strong>Kim görür:</strong> Takma adını, profil fotoğrafını, hakkında yazını ve gruplardaki mesajlarını topluluktaki herkes görebilir. Paylaştığın fotoğraflar, adresini bilen herkesin açabileceği bir bağlantıyla saklanır. Kaydettiğin meralar sen "Herkese açık" yapmadıkça yalnızca sana görünür. Av günlüğün yalnızca sana görünür; gruplara gönderdiğin av paylaşımları o grubu görenlere görünür.</li>
+<li><strong>Konum:</strong> "Buradayım, kaydet" ya da "Yakınımdaki meralar" düğmesine bastığında konumun bir kez alınır. Yalnızca kaydetmeyi seçtiğin meranın noktası sunucuya gider; sürekli konum takibi yapılmaz.</li>
+<li><strong>Plus doğrulaması:</strong> Yalnızca Plus üyeleri grup kurabildiği için, topluluğa katıldıysan uygulama Apple'ın aboneliğin için verdiği imzalı işlem kaydını sunucumuza gönderir. Sunucu bu kaydın Apple'a ait olduğunu imzasından doğrular ve yalnızca abonelik bitiş tarihini ve işlem numarasını saklar. Ödeme bilgisi gönderilmez.</li>
+<li><strong>Nerede:</strong> Bu bilgiler Supabase Inc.'in Frankfurt'taki (Almanya, Avrupa Birliği) sunucularında saklanır.</li>
+<li><strong>Güvenlik ve şikâyetler:</strong> Uygunsuz içerik şikâyet edilebilir; 3 şikâyet alan mesaj otomatik gizlenir. Şikâyetleri 24 saat içinde inceleriz; kuralları çiğneyen içeriği siler, hesabı kapatırız. Bu inceleme için şikâyet edilen içerik ve şikâyet kaydı saklanır.</li>
+<li><strong>Silme:</strong> Profilim &gt; Hesabı sil ile hesabın, profilin, mesajların, fotoğrafların, av günlüğün, meraların ve kurduğun gruplar kalıcı olarak silinir. Silinene kadar bu bilgileri saklarız.</li>
+</ul>
 <h2>İnternet bağlantısı ve üçüncü taraflar</h2>
 <p>Uygulama çalışırken aşağıdaki hizmetlere bağlanır. Bu bağlantılarda telefonunun IP adresi ve teknik bilgiler (işletim sistemi, uygulama sürümü gibi) o hizmete ulaşabilir; bu bilgiler onların kendi gizlilik politikalarına tabidir.</p>
 <ul>
@@ -56,7 +69,9 @@ nav { margin: 0 0 16px; font-size: .95rem; }
 <li><strong>Adres araması:</strong> Haritada adres ararsan yazdığın metin yalnızca arama için Photon (komoot) servisine gönderilir; uygulama bunu saklamaz.</li>
 <li><strong>Harita:</strong> iPhone'da Apple Haritalar, Android'de Google Haritalar.</li>
 <li><strong>Uygulama güncellemeleri:</strong> Expo (EAS Update) sunucularından indirilir.</li>
-<li><strong>Abonelik (Plus):</strong> Satın alma, deneme süresi ve iptal Apple App Store üzerinden yapılır. Aboneliğinin etkin olup olmadığını uygulama doğrudan Apple'dan, telefonunda öğrenir; bu bilgi bize ya da başka bir şirkete gönderilmez. Ödeme bilgilerini biz görmeyiz.</li>
+<li><strong>Abonelik (Plus):</strong> Satın alma, deneme süresi ve iptal Apple App Store üzerinden yapılır. Aboneliğinin etkin olup olmadığını uygulama doğrudan Apple'dan, telefonunda öğrenir. Topluluk bölümüne katılmadıysan bu bilgi bize ya da başka bir şirkete gönderilmez; katıldıysan yukarıdaki "Plus doğrulaması" geçerlidir. Ödeme bilgilerini biz görmeyiz.</li>
+<li><strong>Topluluk sunucusu:</strong> Supabase Inc. (sunucular Frankfurt, AB). Yalnızca Topluluk bölümüne katıldıysan kullanılır.</li>
+<li><strong>Topluluk bildirimleri:</strong> Expo (650 Industries, Inc.) bildirim servisi ve Apple Push Notification Service.</li>
 <li><strong>Google Haritalar bağlantıları:</strong> "Haritada aç" ya da "Yol tarifi" düğmesine basarsan Google Haritalar açılır.</li>
 </ul>
 <h2>Çocuklar</h2>
