@@ -166,7 +166,12 @@ for ft in read('features'):
         d, fc, _ = coast_info(pt.x, pt.y)
         if d <= 3000 and p.get('name'):
             il = inside(il_tree, il_polys, pt)
-            places.append({'n': p['name'], 'pl': p['place'], 'lat': round(pt.y, 5), 'lng': round(pt.x, 5), 'd': round(d), 'il': (il or {}).get('name', '')})
+            ilce = inside(ilce_tree, ilce_polys, pt)
+            _, cf, cp = coast_info(pt.x, pt.y)
+            q = Point(cp)
+            places.append({'n': p['name'], 'pl': p['place'], 'lat': round(pt.y, 5), 'lng': round(pt.x, 5), 'd': round(d), 'il': (il or {}).get('name', ''),
+                           'ilce': (ilce or {}).get('name', ''), 'clat': round(cp[1], 5), 'clng': round(cp[0], 5), 'f': cf,
+                           'prot': prot_of(q), 'ada': island_of(q), 'id': ft.get('id', '')})
         continue
     # Temsil noktası
     if g.geom_type == 'Point':
