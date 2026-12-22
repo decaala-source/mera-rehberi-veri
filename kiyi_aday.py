@@ -95,8 +95,12 @@ print('ada', len(isl))
 print('il', len(il_polys), 'ilçe', len(ilce_polys), 'koruma/askeri', len(prot), flush=True)
 
 
-def inside(tree, items, pt):
+def inside(tree, items, pt, max_deg=0.05):
     for i in tree.query(pt, predicate='within'):
+        return items[i][1]
+    # Kıyı çizgisinde biten sınırlar: denizdeki nokta için en yakın alan (~5 km'ye kadar)
+    i = tree.nearest(pt)
+    if i is not None and items[i][0].distance(pt) <= max_deg:
         return items[i][1]
     return None
 
