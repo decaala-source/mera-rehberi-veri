@@ -76,6 +76,22 @@ il_tree = STRtree([g for g, _ in il_polys])
 ilce_tree = STRtree([g for g, _ in ilce_polys])
 prot = polys('protected', lambda p: True)
 prot_tree = STRtree([g for g, _ in prot])
+isl = polys('island', lambda p: True)
+isl_tree = STRtree([g for g, _ in isl])
+
+
+def island_of(pt):
+    best = None
+    for i in isl_tree.query(pt.buffer(0.0015), predicate='intersects'):
+        g, p = isl[i]
+        mx, my = m_per_deg(pt.y)
+        a = g.area * mx * my / 1e6
+        if best is None or a < best['km2']:
+            best = {'n': p.get('name', ''), 'km2': round(a, 3)}
+    return best
+
+
+print('ada', len(isl))
 print('il', len(il_polys), 'ilçe', len(ilce_polys), 'koruma/askeri', len(prot), flush=True)
 
 
@@ -145,7 +161,8 @@ for ft in read('features'):
             continue
         d, fc, _ = coast_info(pt.x, pt.y)
         if d <= 3000 and p.get('name'):
-            places.append({'n': p['name'], 'pl': p['place'], 'lat': round(pt.y, 5), 'lng': round(pt.x, 5), 'd': round(d)})
+            il = inside(il_tree, il_polys, pt)
+            places.append({'n': p['name'], 'pl': p['place'], 'lat': round(pt.y, 5), 'lng': round(pt.x, 5), 'd': round(d), 'il': (il or {}).get('name', '')})
         continue
     # Temsil noktası
     if g.geom_type == 'Point':
@@ -176,7 +193,7 @@ for ft in read('features'):
     ilce = inside(ilce_tree, ilce_polys, q) or inside(ilce_tree, ilce_polys, pt)
     cands.append({
         'k': k, 'id': ft.get('id') or p.get('@id', ''), 'lat': round(lat, 5), 'lng': round(lon, 5), 'd': round(d), 'f': fc, 'sz': size,
-        'il': (il or {}).get('name', ''), 'ilce': (ilce or {}).get('name', ''), 'prot': prot_of(q),
+        'il': (il or {}).get('name', ''), 'ilce': (ilce or {}).get('name', ''), 'prot': prot_of(q), 'ada': island_of(q),
         't': {key: p[key] for key in KEEP if key in p},
     })
 print('aday', len(cands), 'yerleşim', len(places), flush=True)

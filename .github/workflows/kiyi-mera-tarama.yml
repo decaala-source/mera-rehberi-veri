@@ -35,6 +35,8 @@ jobs:
           osmium export prot.pbf -f geojsonseq --geometry-types=polygon -o out/protected.geojsonseq
           osmium tags-filter tr.pbf nwr/man_made=pier,breakwater,groyne,lighthouse nwr/leisure=marina,fishing,slipway nwr/harbour nwr/seamark:type=harbour nwr/landuse=harbour nwr/natural=cape,bay,beach,peninsula,spit nwr/amenity=ferry_terminal nwr/place -o feat.pbf
           osmium export feat.pbf -f geojsonseq --add-unique-id=type_id -o out/features.geojsonseq
+          osmium tags-filter tr.pbf nwr/place=island,islet -o ada.pbf
+          osmium export ada.pbf -f geojsonseq --geometry-types=polygon -o out/island.geojsonseq
           ls -la out
       - name: Adayları çıkar
         run: python kiyi_aday.py out
