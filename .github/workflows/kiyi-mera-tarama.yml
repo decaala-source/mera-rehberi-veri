@@ -7,11 +7,19 @@ on:
     branches: [kiyi-mera-tarama]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   tara:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely
       - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: OSM Türkiye dosyasını indir
         run: curl -sSfL -A 'mera-rehberi-veri (https://github.com/decaala-source/mera-rehberi-veri)' -o tr.pbf https://download.geofabrik.de/europe/turkey-latest.osm.pbf
@@ -26,12 +34,14 @@ jobs:
           osmium tags-filter tr.pbf nwr/boundary=protected_area,national_park nwr/leisure=nature_reserve nwr/landuse=military nwr/military -o prot.pbf
           osmium export prot.pbf -f geojsonseq --geometry-types=polygon -o out/protected.geojsonseq
           osmium tags-filter tr.pbf nwr/man_made=pier,breakwater,groyne,lighthouse nwr/leisure=marina,fishing,slipway nwr/harbour nwr/seamark:type=harbour nwr/landuse=harbour nwr/natural=cape,bay,beach,peninsula,spit nwr/amenity=ferry_terminal nwr/place -o feat.pbf
-          osmium export feat.pbf -f geojsonseq -o out/features.geojsonseq
+          osmium export feat.pbf -f geojsonseq --add-unique-id=type_id -o out/features.geojsonseq
           ls -la out
-          gzip out/*.geojsonseq
-          ls -la out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kiyi-aday
-          path: out/
-          retention-days: 7
+      - name: Adayları çıkar
+        run: python kiyi_aday.py out
+      - name: Sonucu dala kaydet
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add kiyi-aday.json
+          git commit -m "Kıyı mera adayları [skip ci]"
+          git push
