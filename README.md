@@ -7,6 +7,7 @@ Bu klasör, GitHub'daki **mera-rehberi-veri** deposunun içeriğidir (herkese a�
   - `deniz.json`, `akinti/<il>.json`: uygulamanın okuduğu deniz verisi
   - `kiyi/<enlem>_<boylam>.json`: kıyı tipi (kumsal, çakıllık, kayalık, mendirek), OpenStreetMap'ten, ayda bir
   - `dip/{z}/{x}/{y}.png`: deniz çayırı (yosunluk) ve kayalık resif olasılığı, Ege ve Akdeniz
+  - `uydu/{z}/{x}/{y}.png`, `uydu/meralar.json`: uydudan sığ su tabanı (kum / koyu zemin), Copernicus Sentinel-2
   - `gizlilik.html`, `kvkk.html`, `kosullar.html`, `destek.html`: App Store'un istediği sayfalar
 
 ## Dosyalar
@@ -15,6 +16,7 @@ Bu klasör, GitHub'daki **mera-rehberi-veri** deposunun içeriğidir (herkese a�
 | `fetch_copernicus.py` | Copernicus'tan veriyi alıp JSON'a çeviren betik |
 | `fetch_kiyi.py` | OpenStreetMap Türkiye dosyasından (Geofabrik) kıyı tipini alıp `kiyi/` klasörüne yazan betik (ayda bir, `kiyi.yml`) |
 | `fetch_dip.py` | EMODnet MEDISEH modellerinden deniz çayırı ve kayalık resif karolarını (`dip/`) çizen betik (ayda bir, `kiyi.yml`) |
+| `uydu_dip.py`, `uydu_karo.py` | Sentinel-2 yaz görüntülerinden kıyı meralarının sığ su tabanını hesaplayıp `uydu/` karolarını yazan betikler. Elle çalıştırılır: `pip install mgrs rasterio pyproj scipy pillow`, `python uydu_dip.py meras.json --work is`, `python uydu_karo.py meras.json is uydu` (meras.json: uygulamadaki meraların id/lat/lng/sea listesi) |
 | `test_core.py` | Betiğin hesaplarını dener (her çalışmada önce bu çalışır) |
 | `points.json` | Hangi noktaların verisi alınacak (uygulamadan üretilir: `npm run sea-points`) |
 | `site/` | Gizlilik, KVKK, koşullar, destek sayfaları (uygulama klasöründe `python scripts/build-site.py`) |

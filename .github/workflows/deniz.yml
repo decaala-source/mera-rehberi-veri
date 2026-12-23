@@ -46,6 +46,7 @@ jobs:
           mkdir -p out && cp -r site/. out/
           if [ -d kiyi ]; then cp -r kiyi out/; fi
           if [ -d dip ]; then cp -r dip out/; fi
+          if [ -d uydu ]; then cp -r uydu out/; fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out
