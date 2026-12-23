@@ -1,0 +1,80 @@
+{
+ "karo": 4575,
+ "denizler": {
+  "bogaz": {
+   "mera": 52,
+   "taban": 25,
+   "bos": 26,
+   "veri_yok": 1
+  },
+  "karadeniz": {
+   "mera": 398,
+   "taban": 126,
+   "bos": 271,
+   "veri_yok": 1
+  },
+  "marmara": {
+   "mera": 238,
+   "taban": 93,
+   "bos": 144,
+   "veri_yok": 1
+  },
+  "ege": {
+   "mera": 281,
+   "taban": 226,
+   "bos": 51,
+   "veri_yok": 4
+  },
+  "akdeniz": {
+   "mera": 255,
+   "taban": 141,
+   "bos": 111,
+   "veri_yok": 3
+  }
+ },
+ "gecis": {
+  "35SMC": 8,
+  "35SMD": 8,
+  "35SME": 8,
+  "35SNA": 8,
+  "35SNB": 8,
+  "35SNC": 8,
+  "35SND": 8,
+  "35SPA": 8,
+  "35SPB": 8,
+  "35SQA": 8,
+  "35TLE": 8,
+  "35TME": 8,
+  "35TMF": 8,
+  "35TNE": 8,
+  "35TNF": 8,
+  "35TNG": 8,
+  "35TPE": 8,
+  "35TPF": 8,
+  "35TQF": 8,
+  "36STF": 8,
+  "36SUF": 8,
+  "36SVE": 8,
+  "36SVF": 8,
+  "36SWE": 8,
+  "36SWF": 8,
+  "36SXF": 8,
+  "36SYE": 8,
+  "36SYF": 8,
+  "36TTL": 8,
+  "36TUL": 8,
+  "36TVL": 8,
+  "36TVM": 8,
+  "36TWM": 8,
+  "36TXM": 8,
+  "36TYM": 8,
+  "37SBA": 8,
+  "37TBF": 8,
+  "37TCF": 8,
+  "37TDF": 8,
+  "37TEF": 8,
+  "37TFF": 8,
+  "37TGF": 8
+ },
+ "kaynak": "Copernicus Sentinel-2 L2A (2024-2025 yaz), AWS açık veri"
+}
