@@ -28,8 +28,8 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 
-WCS = ('https://ows.emodnet-bathymetry.eu/wcs?service=wcs&version=1.0.0&request=getcoverage&coverage=emodnet:mean'
-       '&crs=EPSG:4326&format=image/tiff&interpolation=nearest&resx={r}&resy={r}&bbox={w},{s},{e},{n}')
+WCS = ('https://ows.emodnet-bathymetry.eu/wcs?service=WCS&version=2.0.1&request=GetCoverage&coverageId=emodnet__mean'
+       '&format=image/tiff&subset=Lat({s},{n})&subset=Long({w},{e})')
 RES = 1 / 960                      # derece (1/16 dakika)
 LON0, LON1, LAT0, LAT1 = (int(x) for x in os.environ.get('TABAN_KUTU', '25,42,35,43').split(','))
 ROUGH_M = 1.2
@@ -79,6 +79,8 @@ def mosaic(dtm_dir):
             if a.ndim > 2:
                 a = a[..., 0] if a.shape[-1] < 5 else a[0]
             a[(a < -11000) | (a > 9000)] = np.nan
+            if (lo, la) == (LON0, LAT0) or a.shape != (960, 960):
+                print('karo', lo, la, a.shape, flush=True)
             r0 = round((LAT1 - (la + 1)) / RES)
             c0 = round((lo - LON0) / RES)
             h, w = min(a.shape[0], H - r0), min(a.shape[1], W - c0)
