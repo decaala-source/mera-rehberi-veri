@@ -1,0 +1,13 @@
+{
+ "deniz_hucre_0_60m": 3026771,
+ "sev_hucre": 44432,
+ "egim_yuzdelik_50_90_99": [
+  0.58,
+  2.19,
+  5.79
+ ],
+ "karo": 655,
+ "mera_profil": 971,
+ "esik_egim_derece": 5.0,
+ "kaynak": "EMODnet Bathymetry DTM (CC BY 4.0), 1/16 dakika"
+}
