@@ -1,11 +1,19 @@
 {
- "deniz_hucre_0_80m": 0,
- "kaya_hucre": 0,
- "sev_hucre": 0,
- "egim_yuzdelik_50_90_99": [],
- "puruz_yuzdelik_50_90_99": [],
- "karo": 0,
- "mera_profil": 0,
+ "deniz_hucre_0_80m": 4804994,
+ "kaya_hucre": 1044923,
+ "sev_hucre": 58945,
+ "egim_yuzdelik_50_90_99": [
+  0.47,
+  2.43,
+  7.55
+ ],
+ "puruz_yuzdelik_50_90_99": [
+  0.35,
+  2.8,
+  12.22
+ ],
+ "karo": 1375,
+ "mera_profil": 1138,
  "esik": {
   "puruz_m": 1.2,
   "egim_derece": 6.0
