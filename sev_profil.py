@@ -9,7 +9,7 @@ pürüz çoğunlukla tarama izi ve veri kümesi sınırı (2026-12-24, Çeşme v
 Çıktı (sev/):
   {z}/{x}/{y}.png        z7-11, şeffaf zemin
   meralar.json           {"<mera>": [d5, d10, d20, d30, sev_basi, sev_ust, sev_alt]} metre; mera yönünde (facing) 3 km'ye kadar, DTM kıyısından sayılır, 50 m'ye yuvarlı; boğaz meraları yok
-                         d5 = 5 m derinliğe kıyıdan kaç metrede inildiği; sev_* = ilk 1,5 km'deki en dik 100 m'lik iniş
+                         d5 = 5 m derinliğe kıyıdan kaç metrede inildiği; sev_* = ilk 1 km'deki, 3-40 m'de başlayan en dik 100 m'lik iniş
   durum.json             özet ve eşikler
   onizleme/*.png         kontrol görüntüleri
 
@@ -190,10 +190,10 @@ def mera_profiles(z, meras):
             idx = np.argmax(p >= d)
             res.append(int(round(idx * step / 50.0) * 50) if p[idx] >= d else None)
         k = 100 // step
-        lim = 1500 // step
+        lim = 1000 // step
         lim = min(lim, len(p) - k)
         drops = p[k:lim + k] - p[:lim]
-        drops[p[:lim] < 3] = 0                                       # şev 3 m'den derinde başlar
+        drops[(p[:lim] < 3) | (p[:lim] > 40)] = 0                    # kıyıdan atılabilecek şev: 3-40 m'de başlar
         j = int(np.argmax(drops)) if lim > 0 else 0
         if lim > 0 and drops[j] >= 5:
             res += [int(round(j * step / 50.0) * 50), int(round(float(p[j]))), int(round(float(p[j + k])))]
