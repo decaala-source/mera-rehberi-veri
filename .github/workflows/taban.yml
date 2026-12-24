@@ -1,0 +1,28 @@
+name: Taban tahmini (derinlikten)
+on:
+  workflow_dispatch:
+  push:
+    branches: [taban-dolu]
+    paths: [taban_dolu.py, taban_meralar.json, .github/workflows/taban.yml]
+permissions:
+  contents: write
+concurrency: taban
+jobs:
+  taban:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install numpy scipy pillow tifffile
+      - name: Derinlik indir ve hesapla
+        run: python taban_dolu.py taban_meralar.json dtm taban
+      - name: Sonucu dala yaz
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add taban
+          git commit -m "Taban tahmini sonucu" || echo "degisiklik yok"
+          git push
