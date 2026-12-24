@@ -5,7 +5,8 @@ uydu_dip.py çıktısından (iş klasöründeki <kare>.npz) harita karolarını 
   uydu/meralar.json     {"<mera>": [görünen, kum, koyu]}: merada 250 m içindeki denizin yüzdesi
   uydu/durum.json       denize göre özet
 
-Çalıştırma: python uydu_karo.py meras.json <iş klasörü> [çıktı klasörü]
+Çalıştırma: python uydu_karo.py meras.json <iş klasörü>[,<kıyı kareleri iş klasörü>] [çıktı klasörü]
+  Kıyı kareleri (kimlik `k-…`, `uydu_kiyi.py`) haritaya çizilir, mera özetine girmez.
 """
 import glob
 import json
@@ -47,31 +48,38 @@ def main():
     out = sys.argv[3] if len(sys.argv) > 3 else 'uydu'
     windows = []      # (crs, a, c, e, f, c0, r0, cls)
     summary, scenes_used = {}, {}
-    for path in sorted(glob.glob(f'{work}/*.npz')):
+    paths = sorted(p for w in work.split(',') for p in glob.glob(f'{w}/*.npz'))
+    kiyi = {'kare': 0, 'taban': 0}
+    for path in paths:
         if path.endswith('.bands.npz'):
             continue
         z = np.load(path)
         tile = os.path.basename(path)[:-4]
         if 'cls' not in z:
-            scenes_used[tile] = 0
+            scenes_used.setdefault(tile, 0)
             continue
-        scenes_used[tile] = int(len(z['scenes']))
+        scenes_used[tile] = max(scenes_used.get(tile, 0), int(len(z['scenes'])))
         tr = z['tr']; crs = str(z['crs'])
         a, c, e, f = tr[0], tr[2], tr[4], tr[5]
         half = z['cls'].shape[1] // 2
         yy, xx = np.mgrid[0:2 * half, 0:2 * half]
         within = ((yy - half + 0.5) ** 2 + (xx - half + 0.5) ** 2) * 100 <= SUMMARY_M ** 2
+        cls_all, sea_all, ok_all, org_all = z['cls'], z['sea'], z['ok'], z['origins']   # npz her erişimde açar; bir kez oku
         for i, mid in enumerate(z['ids']):
             mid = str(mid)
-            if not z['ok'][i]:
+            if not ok_all[i]:
                 continue
-            cl, sea = z['cls'][i], z['sea'][i]
+            cl, sea = cls_all[i], sea_all[i]
+            if mid.startswith('k-'):
+                kiyi['kare'] += 1
+                kiyi['taban'] += int((cl > 0).sum() >= 100)
             s = (sea & within).sum()
-            if s >= 20:
+            if mid in meras and s >= 20:
                 summary[mid] = [round(100 * ((cl > 0) & within).sum() / s), round(100 * ((cl == 1) & within).sum() / s),
                                 round(100 * ((cl == 2) & within).sum() / s)]
             if (cl > 0).any():
-                c0, r0 = z['origins'][i]
+                c0, r0 = org_all[i]
+                cl = cl.copy()   # dosyanın bütün dizisi bellekte kalmasın
                 windows.append((crs, a, c, e, f, int(c0), int(r0), cl))
     # karolar
     by_tile = defaultdict(list)
@@ -125,7 +133,7 @@ def main():
             p['taban'] += 1
         else:
             p['bos'] += 1
-    json.dump({'karo': n, 'denizler': per, 'gecis': scenes_used,
+    json.dump({'karo': n, 'denizler': per, 'kiyi_kareleri': kiyi, 'gecis': scenes_used,
                'kaynak': 'Copernicus Sentinel-2 L2A (2024-2025 yaz), AWS açık veri'},
               open(f'{out}/durum.json', 'w'), ensure_ascii=False, indent=1)
     print(n, 'karo', json.dumps(per, ensure_ascii=False))

@@ -1,5 +1,5 @@
 {
- "karo": 4575,
+ "karo": 6296,
  "denizler": {
   "bogaz": {
    "mera": 52,
@@ -31,6 +31,10 @@
    "bos": 111,
    "veri_yok": 3
   }
+ },
+ "kiyi_kareleri": {
+  "kare": 1634,
+  "taban": 1216
  },
  "gecis": {
   "35SMC": 8,
@@ -74,7 +78,10 @@
   "37TDF": 8,
   "37TEF": 8,
   "37TFF": 8,
-  "37TGF": 8
+  "37TGF": 8,
+  "35SQV": 8,
+  "35TPG": 8,
+  "37TBG": 8
  },
  "kaynak": "Copernicus Sentinel-2 L2A (2024-2025 yaz), AWS açık veri"
 }
