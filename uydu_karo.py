@@ -1,7 +1,7 @@
 """
 uydu_dip.py çıktısından (iş klasöründeki <kare>.npz) harita karolarını ve mera özetini üretir.
 
-  uydu/{z}/{x}/{y}.png  z11-14, şeffaf zemin; sarı kum, kahverengi koyu zemin (kaya ya da çayır)
+  uydu/{z}/{x}/{y}.png  z8-14 (z8-10 uzaktan görünüm, z11'den), şeffaf zemin; sarı kum, kahverengi koyu zemin (kaya ya da çayır)
   uydu/meralar.json     {"<mera>": [görünen, kum, koyu]}: merada 250 m içindeki denizin yüzdesi
   uydu/durum.json       denize göre özet
 
@@ -136,7 +136,32 @@ def main():
     json.dump({'karo': n, 'denizler': per, 'kiyi_kareleri': kiyi, 'gecis': scenes_used,
                'kaynak': 'Copernicus Sentinel-2 L2A (2024-2025 yaz), AWS açık veri'},
               open(f'{out}/durum.json', 'w'), ensure_ascii=False, indent=1)
+    n += pyramid(out)
     print(n, 'karo', json.dumps(per, ensure_ascii=False))
+
+
+def pyramid(out, top=11, low=8):
+    """
+    Uzaktan bakınca da görünsün: z11 karolarından z10..z8 üretir. 2x2 piksel en büyük değeri alır
+    (kıyıdaki ince şerit kaybolmasın; koyu zemin kumdan önce gelir).
+    """
+    n = 0
+    for z in range(top - 1, low - 1, -1):
+        parents = defaultdict(list)
+        for path in glob.glob(f'{out}/{z + 1}/*/*.png'):
+            x, y = int(path.split('/')[-2]), int(os.path.basename(path)[:-4])
+            parents[(x // 2, y // 2)].append((x % 2, y % 2, path))
+        for (px, py), kids in parents.items():
+            big = np.zeros((512, 512), np.uint8)
+            for dx, dy, path in kids:
+                big[dy * 256:(dy + 1) * 256, dx * 256:(dx + 1) * 256] = np.asarray(Image.open(path))
+            small = big.reshape(256, 2, 256, 2).max(axis=(1, 3))
+            im = Image.fromarray(small, 'P')
+            im.putpalette(PALETTE)
+            os.makedirs(f'{out}/{z}/{px}', exist_ok=True)
+            im.save(f'{out}/{z}/{px}/{py}.png', transparency=ALPHA)
+            n += 1
+    return n
 
 
 if __name__ == '__main__':
