@@ -55,7 +55,7 @@ def fetch(dtm_dir):
                 if data[:2] in (b'II', b'MM'):
                     open(path, 'wb').write(data)
                     return path, len(data)
-                return path, 'tiff degil: ' + data[:200].decode('utf8', 'replace')
+                return path, 'tiff degil: ' + data[-600:].decode('utf8', 'replace')
             except Exception as ex:   # noqa: BLE001
                 err = str(ex)
                 time.sleep(5 * (k + 1))

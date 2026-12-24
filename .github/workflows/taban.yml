@@ -17,6 +17,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install numpy scipy pillow tifffile
+      - name: WCS yoklama
+        run: |
+          curl -s "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&request=GetCapabilities&version=1.0.0" | grep -io "<name>[^<]*</name>" | head -20 || true
+          curl -s "https://ows.emodnet-bathymetry.eu/wcs?service=WCS&request=GetCapabilities&version=2.0.1" | grep -io "<wcs:CoverageId>[^<]*</wcs:CoverageId>" | head -20 || true
       - name: Derinlik indir ve hesapla
         run: python taban_dolu.py taban_meralar.json dtm taban
       - name: Sonucu dala yaz
