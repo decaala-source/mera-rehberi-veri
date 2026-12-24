@@ -2,7 +2,7 @@ name: Sev ve derinlik profili
 on:
   workflow_dispatch:
   push:
-    branches: [taban-dolu]
+    branches: [main]
     paths: [sev_profil.py, sev_meralar.json, .github/workflows/taban.yml]
 permissions:
   contents: write
