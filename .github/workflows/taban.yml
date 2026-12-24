@@ -28,5 +28,6 @@ jobs:
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git add taban
+          mkdir -p dtm_ornek && cp dtm/26_38.tif dtm/28_41.tif dtm/29_41.tif dtm/29_40.tif dtm/27_36.tif dtm/30_36.tif dtm_ornek/ && git add dtm_ornek
           git commit -m "Taban tahmini sonucu" || echo "degisiklik yok"
           git push
