@@ -2,7 +2,7 @@
 Derinlikten şev (dik iniş) haritası ve mera derinlik profili, Türkiye denizleri.
 
 Kaynak: EMODnet Bathymetry DTM (1/16 dakika, ~115 m), WCS 2.0.1 ile 1 derecelik parçalar halinde indirilir.
-  - şev: 3-60 m derinlikte eğim > SLOPE_DEG (turuncu)
+  - şev: 3-60 m derinlikte eğim > SLOPE_DEG (mor)
 Kaya tahmini denendi (dibin pürüzlülüğü), bırakıldı: DTM kıyıda büyük ölçüde ara değerlemeyle dolduruluyor,
 pürüz çoğunlukla tarama izi ve veri kümesi sınırı (2026-12-24, Çeşme ve İstanbul karşılaştırması).
 
@@ -34,7 +34,7 @@ RES = 1 / 960                      # derece (1/16 dakika)
 LON0, LON1, LAT0, LAT1 = (int(x) for x in os.environ.get('TABAN_KUTU', '25,42,35,43').split(','))
 SLOPE_DEG = 5.0
 ZOOMS = range(7, 12)
-SEV = (235, 120, 30)
+SEV = (106, 27, 154)                # mor: dip haritasının kırmızı-sarı renkleri üstünde seçilsin
 
 
 def fetch(dtm_dir):
@@ -146,7 +146,7 @@ def tiles(sev, out):
             if not v.any():
                 continue
             img = np.zeros((256, 256, 4), np.uint8)
-            img[v > 0] = (*SEV, 210)
+            img[v > 0] = (*SEV, 235)
             os.makedirs(f'{out}/{zz}/{x}', exist_ok=True)
             Image.fromarray(img, 'RGBA').save(f'{out}/{zz}/{x}/{y}.png')
             n += 1
