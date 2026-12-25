@@ -4,6 +4,7 @@ Uydu, Marmara ve Boğaz'ın bulanık suyunda dibi göremiyor. Kıyının kendisi
   - kaya: uçurum (natural=cliff), çıplak kaya / kaya / resif (bare_rock, rock, reef) kıyı çizgisine 40 m'den yakınsa
   - dolgu: rıhtım, kıyı duvarı, set (man_made=quay/embankment, barrier=wall/retaining_wall/sea_wall), mendirek ve mahmuz
            (breakwater, groyne). Bunların önü genelde taş dolgu (anroşman).
+  - kıyı çizgisine 30 m'den yakın yol ya da yürüyüş yolu (sahil yolu, kordon): önü kıyı duvarı ve taş dolgu sayılır
 Kıyı çizgisinin (OSM'de deniz sağda kalır) ilgili parçasının deniz tarafına şerit çizilir: kaya 120 m, dolgu 50 m.
 Kıyı çizgisinden ayrı duran mendireklerin iki yanına 25 m. Kumsal/plaj önündeki parçalar boyanmaz.
 Bunlar TAHMİN: haritada taralı çizilir.
@@ -34,9 +35,12 @@ PBF_URL = 'https://download.geofabrik.de/europe/turkey-latest.osm.pbf'
 USER_AGENT = 'mera-rehberi-veri (https://github.com/decaala-source/mera-rehberi-veri)'
 BBOX = (25.9, 39.9, 30.4, 41.45)          # Marmara, İstanbul ve Çanakkale boğazları
 FILTERS = ['w/natural=coastline', 'nwr/natural=cliff,bare_rock,rock,reef,beach,shingle',
-           'w/man_made=breakwater,groyne,quay,embankment,pier', 'w/barrier=wall,retaining_wall,sea_wall']
+           'w/man_made=breakwater,groyne,quay,embankment,pier', 'w/barrier=retaining_wall,sea_wall',
+           'w/highway=motorway,trunk,primary,secondary,tertiary,unclassified,residential,service,pedestrian,footway,path,cycleway']
+ROADS = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'service', 'pedestrian',
+         'footway', 'path', 'cycleway'}
 WIDTH = {'kaya': 120.0, 'dolgu': 50.0}
-NEAR = {'kaya': 40.0, 'dolgu': 25.0, 'plaj': 30.0}
+NEAR = {'kaya': 40.0, 'dolgu': 25.0, 'plaj': 30.0, 'yol': 30.0}
 COLOR = {'kaya': (122, 62, 29), 'dolgu': (55, 65, 78)}
 ZOOMS = range(12, 16)
 LAT0 = 40.8
@@ -61,8 +65,10 @@ def kind_of(tags):
     mm = tags.get('man_made')
     if mm in ('breakwater', 'groyne'):
         return 'mendirek'
-    if mm in ('quay', 'embankment') or tags.get('barrier') in ('wall', 'retaining_wall', 'sea_wall'):
+    if mm in ('quay', 'embankment') or tags.get('barrier') in ('retaining_wall', 'sea_wall'):
         return 'dolgu'
+    if tags.get('highway') in ROADS:
+        return 'yol'        # kıyıya 30 m'den yakın sahil yolu / kordon: önü kıyı duvarı ve taş dolgu
     return None          # iskele (pier) ayaklı olabilir: taban göstergesi sayılmaz
 
 
@@ -74,7 +80,7 @@ def read(src):
     subprocess.run(['osmium', 'extract', '-b', ','.join(map(str, BBOX)), src, '-o', ext, '--overwrite'], check=True)
     subprocess.run(['osmium', 'tags-filter', ext, *FILTERS, '-o', filt, '--overwrite'], check=True)
     subprocess.run(['osmium', 'export', filt, '-f', 'geojsonseq', '-o', seq, '--overwrite'], check=True)
-    coast, feats = [], {'kaya': [], 'dolgu': [], 'plaj': [], 'mendirek': []}
+    coast, feats = [], {'kaya': [], 'dolgu': [], 'plaj': [], 'mendirek': [], 'yol': []}
     with open(seq, encoding='utf8') as fh:
         for line in fh:
             line = line.strip().lstrip('\x1e')
@@ -118,7 +124,7 @@ def bands(coast, feats):
     dolgu_src = feats['dolgu'] + feats['mendirek']
     trees['dolgu+'] = (STRtree(dolgu_src), dolgu_src) if dolgu_src else None
     polys = {'kaya': [], 'dolgu': []}
-    length = {'kiyi': 0.0, 'kaya': 0.0, 'dolgu': 0.0, 'plaj': 0.0}
+    length = {'kiyi': 0.0, 'kaya': 0.0, 'dolgu': 0.0, 'plaj': 0.0, 'yol': 0.0}
 
     def near(key, geom, d):
         t = trees.get(key)
@@ -131,6 +137,12 @@ def bands(coast, feats):
         return False
 
     for ln in coast:
+        run, run_k = [], None
+
+        def flush():
+            if run_k and len(run) >= 2:
+                polys[run_k].append(LineString(run).buffer(-WIDTH[run_k], single_sided=True, join_style=1))
+
         for (x1, y1), (x2, y2) in pieces(list(ln.coords)):
             L = math.hypot(x2 - x1, y2 - y1)
             if L < 1:
@@ -139,14 +151,24 @@ def bands(coast, feats):
             seg = LineString([(x1, y1), (x2, y2)])
             if near('plaj', seg, NEAR['plaj']):
                 length['plaj'] += L
-                continue
-            k = 'dolgu' if near('dolgu+', seg, NEAR['dolgu']) else 'kaya' if near('kaya', seg, NEAR['kaya']) else None
-            if not k:
-                continue
-            length[k] += L
-            nx, ny = (y2 - y1) / L, -(x2 - x1) / L          # sağ taraf = deniz
-            w = WIDTH[k]
-            polys[k].append(Polygon([(x1, y1), (x2, y2), (x2 + nx * w, y2 + ny * w), (x1 + nx * w, y1 + ny * w)]))
+                k = None
+            elif near('dolgu+', seg, NEAR['dolgu']):
+                k = 'dolgu'
+            elif near('kaya', seg, NEAR['kaya']):
+                k = 'kaya'
+            elif near('yol', seg, NEAR['yol']):
+                k = 'dolgu'
+                length['yol'] += L
+            else:
+                k = None
+            if k:
+                length[k] += L
+            if k != run_k:
+                flush()
+                run, run_k = ([(x1, y1)] if k else []), k
+            if k:
+                run.append((x2, y2))
+        flush()
     # kıyı çizgisinden ayrı duran mendirekler (denizin içinde)
     coast_tree = STRtree(coast) if coast else None
     for m in feats['mendirek']:
