@@ -1,11 +1,12 @@
 {
  "uzunluk_km": {
   "kiyi": 2321.4,
-  "kaya": 89.0,
-  "dolgu": 28.6,
-  "plaj": 240.8
+  "kaya": 89.4,
+  "dolgu": 541.7,
+  "plaj": 240.8,
+  "yol": 524.0
  },
- "karo": 840,
+ "karo": 2646,
  "genislik_m": {
   "kaya": 120.0,
   "dolgu": 50.0
