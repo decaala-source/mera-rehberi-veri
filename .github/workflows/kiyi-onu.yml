@@ -1,0 +1,29 @@
+# Marmara ve Boğazlar: kayalık ve taş dolgu kıyı önü taban tahmini (OSM, Geofabrik). Elle ya da betik değişince.
+name: Kıyı önü taban tahmini
+on:
+  workflow_dispatch:
+  push:
+    branches: [kiyi-onu]
+    paths: [kiyi_onu.py, .github/workflows/kiyi-onu.yml]
+permissions:
+  contents: write
+concurrency: kiyi-onu
+jobs:
+  kiyi-onu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install shapely pillow
+      - run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+      - run: python kiyi_onu.py
+      - name: Sonucu dala yaz
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add kiyi_onu
+          git commit -m "Kiyi onu taban tahmini sonucu" || echo "degisiklik yok"
+          git pull --rebase && git push
